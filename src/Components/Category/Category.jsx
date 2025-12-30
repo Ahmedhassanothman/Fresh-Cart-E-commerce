@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import useApi from "../Hooks/useApi";
-import Footer from "../Footer/Footer";
-import { Helmet } from "react-helmet";
+
+import { Helmet } from "react-helmet-async";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 
@@ -42,7 +42,54 @@ export default function Category() {
     }
   };
 
-  const displayedCategories = showAll ? data?.data?.data : data?.data?.data?.slice(0, INITIAL_DISPLAY_COUNT);
+  // Additional static categories relevant to Fashion & Electronics
+  const additionalCategories = [
+    {
+      _id: 'mens-fashion-cat',
+      name: "Men's Fashion",
+      image: 'https://images.unsplash.com/photo-1490114538077-0a7f8cb49891?q=80&w=800&auto=format&fit=crop',
+      slug: 'mens-fashion'
+    },
+    {
+      _id: 'womens-fashion-cat',
+      name: "Women's Fashion",
+      image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=800&auto=format&fit=crop',
+      slug: 'womens-fashion'
+    },
+    {
+      _id: 'footwear-cat',
+      name: 'Footwear',
+      image: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?q=80&w=800&auto=format&fit=crop',
+      slug: 'footwear'
+    },
+    {
+      _id: 'smart-watches-cat',
+      name: 'Watches & Accessories',
+      image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800&auto=format&fit=crop',
+      slug: 'watches-accessories'
+    },
+    {
+      _id: 'laptops-it-cat',
+      name: 'Laptops & IT',
+      image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?q=80&w=800&auto=format&fit=crop',
+      slug: 'laptops-it'
+    },
+    {
+      _id: 'gaming-cat',
+      name: 'Gaming',
+      image: 'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?q=80&w=800&auto=format&fit=crop',
+      slug: 'gaming'
+    }
+  ];
+
+  const apiCategories = data?.data?.data || [];
+  // Filter out duplicates if API returns same names
+  const uniqueAdditional = additionalCategories.filter(
+    addCat => !apiCategories.some(apiCat => apiCat.name.toLowerCase() === addCat.name.toLowerCase())
+  );
+
+  const allCategories = [...apiCategories, ...uniqueAdditional];
+  const displayedCategories = showAll ? allCategories : allCategories.slice(0, INITIAL_DISPLAY_COUNT);
 
   if (isLoading) {
     return (
@@ -64,7 +111,6 @@ export default function Category() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300 pt-24 pb-12">
         <div className="container w-10/12 mx-auto">
 
-          {/* Header */}
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -79,7 +125,6 @@ export default function Category() {
             </p>
           </motion.div>
 
-          {/* Categories Grid */}
           <motion.div
             variants={containerVariants}
             initial="hidden"
@@ -95,7 +140,6 @@ export default function Category() {
                   className="group relative bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm hover:shadow-xl border border-gray-100 dark:border-gray-700 cursor-pointer overflow-hidden transition-all duration-300 hover:-translate-y-2"
                   onClick={() => openModal(category)}
                 >
-                  {/* Hover gradient overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-main/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
 
                   <div className="aspect-square flex items-center justify-center p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl mb-3 overflow-hidden">
@@ -111,7 +155,6 @@ export default function Category() {
                     {category.name}
                   </h3>
 
-                  {/* Hover indicator */}
                   <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
                     <i className="fa-solid fa-arrow-up-right-from-square text-main text-xs"></i>
                   </div>
@@ -120,8 +163,7 @@ export default function Category() {
             </AnimatePresence>
           </motion.div>
 
-          {/* Show More/Less Button */}
-          {data?.data?.data?.length > INITIAL_DISPLAY_COUNT && (
+          {allCategories.length > INITIAL_DISPLAY_COUNT && (
             <div className="flex justify-center mt-12">
               <motion.button
                 whileHover={{ scale: 1.05 }}
@@ -137,7 +179,6 @@ export default function Category() {
         </div>
       </div>
 
-      {/* Category Modal */}
       <AnimatePresence>
         {selectedCategory && (
           <motion.div
@@ -154,7 +195,6 @@ export default function Category() {
               onClick={(e) => e.stopPropagation()}
               className="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden"
             >
-              {/* Close Button */}
               <button
                 onClick={closeModal}
                 className="absolute top-4 right-4 z-10 w-10 h-10 bg-black/10 dark:bg-white/10 hover:bg-red-500 hover:text-white rounded-full flex items-center justify-center transition-all duration-300 backdrop-blur-md text-gray-600 dark:text-gray-300"
@@ -198,8 +238,6 @@ export default function Category() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <Footer />
     </>
   );
 }

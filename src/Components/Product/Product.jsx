@@ -1,41 +1,29 @@
 import axios from "axios";
-import React, { useContext, useState, useEffect } from "react";
+import React, { useContext, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { CartContext } from "../Context/CartContextProvider";
 import toast, { Toaster } from "react-hot-toast";
-import Footer from "../Footer/Footer";
+
 import { WishlistContext } from "../Context/WishListContextProvider";
-import { Helmet } from "react-helmet";
+import { Helmet } from "react-helmet-async";
 
 export default function Product() {
   let { addUserCart, setNumCartItems } = useContext(CartContext);
   let [searchQuery, setSearchQuery] = useState("");
-  let { addUserWishlist, getUserWishlist, deleteUserWishlist } = useContext(WishlistContext);
-  let [wishlistItems, setWishlistItems] = useState([]);
+  let { addUserWishlist, deleteUserWishlist, wishlist } = useContext(WishlistContext);
 
-  // Get wishlist data to show active state
-  const wishlistQuery = getUserWishlist();
-
-  useEffect(() => {
-    if (wishlistQuery.data) {
-      const wishlistIds = wishlistQuery.data.data.map(item => item._id);
-      setWishlistItems(wishlistIds);
-    }
-  }, [wishlistQuery.data]);
+  // Get wishlist IDs - memoized to prevent infinite loops
+  const wishlistItems = useMemo(() => {
+    return wishlist.map(item => item._id || item.id).filter(Boolean);
+  }, [wishlist]);
 
   function handleWishlistToggle(product) {
     const id = product._id;
     if (wishlistItems.includes(id)) {
-      deleteUserWishlist(id)
-        .then(() => {
-          setWishlistItems(wishlistItems.filter(item => item !== id));
-        });
+      deleteUserWishlist(id);
     } else {
-      addUserWishlist(product)
-        .then(() => {
-          setWishlistItems([...wishlistItems, id]);
-        });
+      addUserWishlist(product);
     }
   }
 
@@ -106,7 +94,7 @@ export default function Product() {
           </div>
 
           {/* Product Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
             {filteredProducts?.length > 0 ? (
               filteredProducts.map((product) => {
                 let { _id, title, imageCover, price, ratingsAverage, category } = product;
@@ -168,7 +156,7 @@ export default function Product() {
                           }`}
                       >
                         <i className={`fa-solid fa-heart ${isInWishlist ? 'animate-heart-beat' : ''}`}></i>
-                        {isInWishlist ? 'Saved' : 'Add to Wishlist'}
+                        {isInWishlist ? 'Saved' : 'Wishlist'}
                       </button>
                     </div>
                   </div>
@@ -183,7 +171,6 @@ export default function Product() {
           </div>
         </div>
       )}
-      <Footer />
     </>
   );
 }

@@ -2,8 +2,8 @@ import React, { useContext } from "react";
 import { WishlistContext } from "../Context/WishListContextProvider";
 import { CartContext } from "../Context/CartContextProvider";
 import toast, { Toaster } from "react-hot-toast";
-import Footer from "../Footer/Footer";
-import { Helmet } from "react-helmet";
+
+import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -75,9 +75,9 @@ export default function Wishlist() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pt-32 pb-12 transition-colors duration-300">
         <div className="container w-11/12 lg:w-10/12 mx-auto">
 
-          <div className="flex flex-col md:flex-row justify-between items-end mb-8 border-b border-gray-200 dark:border-gray-700 pb-4">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 border-b border-gray-200 dark:border-gray-700 pb-4">
             <div>
-              <h1 className="text-3xl font-bold text-gray-800 dark:text-white flex items-center gap-3">
+              <h1 className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-white flex items-center gap-3">
                 <i className="fa-solid fa-heart text-main"></i> My Wishlist
               </h1>
               <p className="text-gray-500 dark:text-gray-400 mt-2">
@@ -190,7 +190,6 @@ export default function Wishlist() {
           </AnimatePresence>
         </div>
       </div>
-      <Footer />
     </>
   );
 }

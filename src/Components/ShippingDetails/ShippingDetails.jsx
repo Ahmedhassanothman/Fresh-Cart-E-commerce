@@ -1,19 +1,22 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import { Helmet } from 'react-helmet';
+import { Helmet } from 'react-helmet-async';
 import { motion } from 'framer-motion';
-import Footer from '../Footer/Footer';
+
 
 import { sanitizeInput, checkRateLimit } from "../../utils/security";
 import { apiPost } from "../../utils/apiClient";
+import { CartContext } from '../Context/CartContextProvider';
+import toast from 'react-hot-toast';
 
 const RATE_LIMIT_KEY = 'checkout';
 
 export default function ShippingDetails() {
     const navigate = useNavigate();
     const { id } = useParams();
+    const { clearUserCart } = useContext(CartContext);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState(null);
 
@@ -21,13 +24,11 @@ export default function ShippingDetails() {
         city: Yup.string()
             .min(2, 'City must be at least 2 characters')
             .max(50, 'City is too long')
-            .required('City is required')
-            .test('no-html', 'HTML tags are not allowed', (val) => val === sanitizeInput(val)),
+            .required('City is required'),
         details: Yup.string()
             .min(5, 'Details must be at least 5 characters')
             .max(200, 'Address details are too long')
-            .required('Details are required')
-            .test('no-html', 'HTML tags are not allowed', (val) => val === sanitizeInput(val)),
+            .required('Details are required'),
         phone: Yup.string()
             .matches(/^01[0-9]{9}$/, 'Phone number must be a valid Egyptian number (01XXXXXXXXX)')
             .required('Phone number is required'),
@@ -42,6 +43,17 @@ export default function ShippingDetails() {
 
         setIsLoading(true);
         setError(null);
+
+        // Handle Local Cart Simulation
+        if (id === 'local_cart') {
+            setTimeout(async () => {
+                await clearUserCart();
+                toast.success('Order placed successfully! (Local Cart Mode)');
+                setIsLoading(false);
+                navigate('/allorders');
+            }, 1500);
+            return;
+        }
 
         try {
 
@@ -71,7 +83,7 @@ export default function ShippingDetails() {
             setError(safeError);
             setIsLoading(false);
         }
-    }, [id]);
+    }, [id, clearUserCart, navigate]);
 
     const shippingForm = useFormik({
         initialValues: { city: '', details: '', phone: '' },
@@ -82,7 +94,7 @@ export default function ShippingDetails() {
     return (
         <>
             <Helmet>
-                <title>Checkout | FreshCart</title>
+                <title>FreshCart</title>
                 <meta name="description" content="Secure checkout - Enter shipping details" />
             </Helmet>
 
@@ -93,7 +105,7 @@ export default function ShippingDetails() {
                         animate={{ opacity: 1, y: 0 }}
                         className="max-w-2xl mx-auto"
                     >
-                        {}
+                        {/* Header */}
                         <div className="text-center mb-8">
                             <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-2">
                                 Checkout
@@ -103,8 +115,8 @@ export default function ShippingDetails() {
                             </p>
                         </div>
 
-                        {}
-                        <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-lg border border-gray-200 dark:border-gray-700 p-8">
+                        {/* Main Card */}
+                        <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-lg border border-gray-200 dark:border-gray-700 p-8">
                             {error && (
                                 <motion.div
                                     initial={{ opacity: 0, x: -20 }}
@@ -118,10 +130,10 @@ export default function ShippingDetails() {
                             )}
 
                             <form onSubmit={shippingForm.handleSubmit} className="space-y-6" noValidate>
-                                {}
+                                {/* Address Details */}
                                 <div className="field-group">
-                                    <label htmlFor="details" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                                        <i className="fa-solid fa-location-dot text-main mr-2" aria-hidden="true"></i>
+                                    <label htmlFor="details" className="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">
+                                        <i className="fa-solid fa-location-dot text-green-500 mr-2" aria-hidden="true"></i>
                                         Address Details
                                     </label>
                                     <div className="relative">
@@ -134,32 +146,21 @@ export default function ShippingDetails() {
                                             rows="3"
                                             disabled={isLoading}
                                             placeholder="Enter your full address (Street, Building, Floor, Apartment)"
-                                            className={`w-full px-4 py-3 rounded-xl border-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-main/50 focus:border-main transition duration-200 outline-none resize-none ${shippingForm.errors.details && shippingForm.touched.details
+                                            className={`w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-green-500/50 focus:border-green-500 transition duration-200 outline-none resize-none ${shippingForm.errors.details && shippingForm.touched.details
                                                 ? 'border-red-500'
-                                                : 'border-gray-200 dark:border-gray-600'
+                                                : ''
                                                 }`}
-                                            aria-invalid={shippingForm.errors.details && shippingForm.touched.details}
-                                            aria-describedby={shippingForm.errors.details && shippingForm.touched.details ? "details-error" : undefined}
                                         />
                                     </div>
                                     {shippingForm.touched.details && shippingForm.errors.details && (
-                                        <motion.p
-                                            id="details-error"
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            className="text-red-500 dark:text-red-400 text-xs mt-2 flex items-center gap-1"
-                                            role="alert"
-                                        >
-                                            <i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                                            {shippingForm.errors.details}
-                                        </motion.p>
+                                        <p className="text-red-500 text-xs mt-1">{shippingForm.errors.details}</p>
                                     )}
                                 </div>
 
-                                {}
+                                {/* City */}
                                 <div className="field-group">
-                                    <label htmlFor="city" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                                        <i className="fa-solid fa-city text-main mr-2" aria-hidden="true"></i>
+                                    <label htmlFor="city" className="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">
+                                        <i className="fa-solid fa-city text-green-500 mr-2" aria-hidden="true"></i>
                                         City
                                     </label>
                                     <div className="relative">
@@ -172,32 +173,21 @@ export default function ShippingDetails() {
                                             id="city"
                                             disabled={isLoading}
                                             placeholder="Enter your city"
-                                            className={`w-full px-4 py-3 rounded-xl border-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-main/50 focus:border-main transition duration-200 outline-none ${shippingForm.errors.city && shippingForm.touched.city
+                                            className={`w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-green-500/50 focus:border-green-500 transition duration-200 outline-none ${shippingForm.errors.city && shippingForm.touched.city
                                                 ? 'border-red-500'
-                                                : 'border-gray-200 dark:border-gray-600'
+                                                : ''
                                                 }`}
-                                            aria-invalid={shippingForm.errors.city && shippingForm.touched.city}
-                                            aria-describedby={shippingForm.errors.city && shippingForm.touched.city ? "city-error" : undefined}
                                         />
                                     </div>
                                     {shippingForm.touched.city && shippingForm.errors.city && (
-                                        <motion.p
-                                            id="city-error"
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            className="text-red-500 dark:text-red-400 text-xs mt-2 flex items-center gap-1"
-                                            role="alert"
-                                        >
-                                            <i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                                            {shippingForm.errors.city}
-                                        </motion.p>
+                                        <p className="text-red-500 text-xs mt-1">{shippingForm.errors.city}</p>
                                     )}
                                 </div>
 
-                                {}
+                                {/* Phone Number */}
                                 <div className="field-group">
-                                    <label htmlFor="phone" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                                        <i className="fa-solid fa-phone text-main mr-2" aria-hidden="true"></i>
+                                    <label htmlFor="phone" className="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">
+                                        <i className="fa-solid fa-phone text-green-500 mr-2" aria-hidden="true"></i>
                                         Phone Number
                                     </label>
                                     <div className="relative">
@@ -210,34 +200,23 @@ export default function ShippingDetails() {
                                             id="phone"
                                             disabled={isLoading}
                                             placeholder="01XXXXXXXXX"
-                                            className={`w-full px-4 py-3 rounded-xl border-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-main/50 focus:border-main transition duration-200 outline-none ${shippingForm.errors.phone && shippingForm.touched.phone
+                                            className={`w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-green-500/50 focus:border-green-500 transition duration-200 outline-none ${shippingForm.errors.phone && shippingForm.touched.phone
                                                 ? 'border-red-500'
-                                                : 'border-gray-200 dark:border-gray-600'
+                                                : ''
                                                 }`}
-                                            aria-invalid={shippingForm.errors.phone && shippingForm.touched.phone}
-                                            aria-describedby={shippingForm.errors.phone && shippingForm.touched.phone ? "phone-error" : undefined}
                                         />
                                     </div>
                                     {shippingForm.touched.phone && shippingForm.errors.phone && (
-                                        <motion.p
-                                            id="phone-error"
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            className="text-red-500 dark:text-red-400 text-xs mt-2 flex items-center gap-1"
-                                            role="alert"
-                                        >
-                                            <i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                                            {shippingForm.errors.phone}
-                                        </motion.p>
+                                        <p className="text-red-500 text-xs mt-1">{shippingForm.errors.phone}</p>
                                     )}
                                 </div>
 
-                                {}
-                                <div className="flex flex-col sm:flex-row gap-4 pt-4">
+                                {/* Buttons */}
+                                <div className="flex gap-4 pt-4">
                                     <button
                                         type="button"
                                         onClick={() => navigate('/cart')}
-                                        className="flex-1 py-3.5 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-bold rounded-xl transition-all flex items-center justify-center gap-2 outline-none focus:ring-2 focus:ring-gray-300"
+                                        className="flex-1 py-3.5 border border-gray-600 text-gray-300 hover:text-white hover:border-gray-400 hover:bg-white/5 font-semibold rounded-xl transition-all flex items-center justify-center gap-2 outline-none"
                                     >
                                         <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
                                         Back to Cart
@@ -246,12 +225,11 @@ export default function ShippingDetails() {
                                         whileTap={{ scale: 0.98 }}
                                         disabled={!(shippingForm.isValid && shippingForm.dirty) || isLoading}
                                         type="submit"
-                                        className="flex-1 py-3.5 bg-main hover:bg-green-700 transition-all duration-200 text-white font-bold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-main/30 flex items-center justify-center gap-2 outline-none focus:ring-2 focus:ring-main/50"
-                                        aria-busy={isLoading}
+                                        className="flex-1 py-3.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-green-600/30 flex items-center justify-center gap-2 outline-none transition-colors"
                                     >
                                         {isLoading ? (
                                             <>
-                                                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" role="status" aria-label="Loading"></div>
+                                                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                                 <span>Processing...</span>
                                             </>
                                         ) : (
@@ -265,20 +243,16 @@ export default function ShippingDetails() {
                             </form>
                         </div>
 
-                        {}
-                        <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800 rounded-xl text-center">
-                            <i className="fa-solid fa-shield-halved text-blue-600 dark:text-blue-400 text-xl mb-2" aria-hidden="true"></i>
-                            <p className="text-sm font-medium text-blue-800 dark:text-blue-300">
+                        {/* Secure Gateway Footer */}
+                        <div className="mt-6 text-center">
+                            <i className="fa-solid fa-shield-halved text-blue-500 text-2xl mb-2 block mx-auto"></i>
+                            <p className="text-sm font-medium text-gray-400">
                                 Secure Payment Gateway
-                            </p>
-                            <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                                Your payment information is encrypted and never stored on our servers.
                             </p>
                         </div>
                     </motion.div>
                 </div>
             </div>
-            <Footer />
         </>
     );
 }

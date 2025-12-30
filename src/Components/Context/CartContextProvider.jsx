@@ -29,7 +29,8 @@ export default function CartContextProvider({ children }) {
       data: {
         data: {
           products: cartItems,
-          totalCartPrice: totalAmount
+          totalCartPrice: totalAmount,
+          _id: 'local_cart'
         },
         numOfCartItems: numCartItems
       },

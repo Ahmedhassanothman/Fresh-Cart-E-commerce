@@ -3,7 +3,7 @@ import * as Yup from "yup";
 import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
-import { Helmet } from "react-helmet";
+import { Helmet } from "react-helmet-async";
 
 export default function SignUp() {
   const [errorMessage, setError] = useState(null);

@@ -1,11 +1,11 @@
-import React, { useContext, useState, useEffect } from "react";
+import React, { useContext, useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../../utils/apiClient";
 import { CartContext } from "../Context/CartContextProvider";
 import { WishlistContext } from "../Context/WishListContextProvider";
 import toast, { Toaster } from "react-hot-toast";
-import { Helmet } from "react-helmet";
+import { Helmet } from "react-helmet-async";
 import Slider from "react-slick";
 import ProductReviews from "./ProductReviews";
 import { motion, AnimatePresence } from "framer-motion";
@@ -13,8 +13,7 @@ import { motion, AnimatePresence } from "framer-motion";
 export default function ProductDetails() {
     const { id } = useParams();
     const { addUserCart, setNumCartItems } = useContext(CartContext);
-    const { addUserWishlist, deleteUserWishlist, getUserWishlist } = useContext(WishlistContext);
-    const [wishlistItems, setWishlistItems] = useState([]);
+    const { addUserWishlist, deleteUserWishlist, wishlist } = useContext(WishlistContext);
     const [activeImage, setActiveImage] = useState(0);
 
     // Fetch product details
@@ -25,26 +24,18 @@ export default function ProductDetails() {
 
     const product = data?.data;
 
-    // Get wishlist state
-    const wishlistQuery = getUserWishlist();
-    useEffect(() => {
-        if (wishlistQuery.data) {
-            const ids = wishlistQuery.data.data.map((item) => item._id);
-            setWishlistItems(ids);
-        }
-    }, [wishlistQuery.data]);
+    // Get wishlist IDs - memoized to prevent infinite loops
+    const wishlistItems = useMemo(() => {
+        return wishlist.map(item => item._id || item.id).filter(Boolean);
+    }, [wishlist]);
 
     const isInWishlist = wishlistItems.includes(id);
 
     function handleWishlistToggle() {
         if (isInWishlist) {
-            deleteUserWishlist(id).then(() => {
-                setWishlistItems(wishlistItems.filter((i) => i !== id));
-            });
+            deleteUserWishlist(id);
         } else {
-            addUserWishlist(product).then(() => {
-                setWishlistItems([...wishlistItems, id]);
-            });
+            addUserWishlist(product);
         }
     }
 

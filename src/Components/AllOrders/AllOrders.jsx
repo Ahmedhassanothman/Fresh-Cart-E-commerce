@@ -2,8 +2,8 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import Footer from "../Footer/Footer";
-import { Helmet } from "react-helmet";
+
+import { Helmet } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
 
 export default function AllOrders() {
@@ -239,7 +239,6 @@ export default function AllOrders() {
           )}
         </div>
       </div>
-      <Footer />
     </>
   );
 }

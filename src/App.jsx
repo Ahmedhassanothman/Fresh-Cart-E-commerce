@@ -22,6 +22,7 @@ const Category = lazy(() => import("./Components/Category/Category"));
 const ProductDetails = lazy(() => import("./Components/ProductDetails/ProductDetails"));
 const AllOrders = lazy(() => import("./Components/AllOrders/AllOrders"));
 const ShippingDetails = lazy(() => import("./Components/ShippingDetails/ShippingDetails"));
+const Profile = lazy(() => import("./Components/Profile/Profile"));
 const Login = lazy(() => import("./Components/Login/Login"));
 const Signup = lazy(() => import("./Components/Signup/Signup"));
 const ForgetPassword = lazy(() => import("./Components/ForgetPassword/ForgetPassword"));
@@ -47,9 +48,18 @@ const client = new QueryClient({
   },
 });
 
+const PageLoader = () => (
+  <div className="bg-white dark:bg-slate-900 flex justify-center items-center h-screen transition-colors duration-300">
+    <div className="relative w-16 h-16">
+      <div className="w-full h-full border-4 border-transparent border-t-main border-b-main rounded-full animate-spin"></div>
+      <div className="absolute top-0 left-0 w-full h-full border-4 border-transparent border-l-main border-r-main rounded-full animate-spin-reverse"></div>
+    </div>
+  </div>
+);
+
 const routes = createHashRouter([
   {
-    path: "",
+    path: "/",
     element: (
       <>
         <ScrollToTop />
@@ -61,7 +71,9 @@ const routes = createHashRouter([
         index: true,
         element: (
           <ProtectedRouting>
-            <Home />
+            <Suspense fallback={<PageLoader />}>
+              <Home />
+            </Suspense>
           </ProtectedRouting>
         ),
       },
@@ -69,7 +81,9 @@ const routes = createHashRouter([
         path: "product",
         element: (
           <ProtectedRouting>
-            <Product />
+            <Suspense fallback={<PageLoader />}>
+              <Product />
+            </Suspense>
           </ProtectedRouting>
         ),
       },
@@ -77,7 +91,9 @@ const routes = createHashRouter([
         path: "wishlist",
         element: (
           <ProtectedRouting>
-            <Wishlist />
+            <Suspense fallback={<PageLoader />}>
+              <Wishlist />
+            </Suspense>
           </ProtectedRouting>
         ),
       },
@@ -85,7 +101,9 @@ const routes = createHashRouter([
         path: "brands",
         element: (
           <ProtectedRouting>
-            <Brands />
+            <Suspense fallback={<PageLoader />}>
+              <Brands />
+            </Suspense>
           </ProtectedRouting>
         ),
       },
@@ -93,7 +111,9 @@ const routes = createHashRouter([
         path: "cart",
         element: (
           <ProtectedRouting>
-            <Cart />
+            <Suspense fallback={<PageLoader />}>
+              <Cart />
+            </Suspense>
           </ProtectedRouting>
         ),
       },
@@ -101,7 +121,9 @@ const routes = createHashRouter([
         path: "shippingDetails/:id",
         element: (
           <ProtectedRouting>
-            <ShippingDetails />
+            <Suspense fallback={<PageLoader />}>
+              <ShippingDetails />
+            </Suspense>
           </ProtectedRouting>
         ),
       },
@@ -109,7 +131,9 @@ const routes = createHashRouter([
         path: "category",
         element: (
           <ProtectedRouting>
-            <Category />
+            <Suspense fallback={<PageLoader />}>
+              <Category />
+            </Suspense>
           </ProtectedRouting>
         ),
       },
@@ -117,7 +141,19 @@ const routes = createHashRouter([
         path: "allorders",
         element: (
           <ProtectedRouting>
-            <AllOrders />
+            <Suspense fallback={<PageLoader />}>
+              <AllOrders />
+            </Suspense>
+          </ProtectedRouting>
+        ),
+      },
+      {
+        path: "profile",
+        element: (
+          <ProtectedRouting>
+            <Suspense fallback={<PageLoader />}>
+              <Profile />
+            </Suspense>
           </ProtectedRouting>
         ),
       },
@@ -125,27 +161,55 @@ const routes = createHashRouter([
         path: "productDetails/:id",
         element: (
           <ProtectedRouting>
-            <ProductDetails />
+            <Suspense fallback={<PageLoader />}>
+              <ProductDetails />
+            </Suspense>
           </ProtectedRouting>
         ),
       },
-      { path: "Login", element: <Login /> },
-      { path: "register", element: <Signup /> },
-      { path: "forgetPassword", element: <ForgetPassword /> },
-      { path: "updatePassword", element: <UpdatePassword /> },
-      { path: "*", element: <Notfound /> },
+      {
+        path: "Login",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <Login />
+          </Suspense>
+        )
+      },
+      {
+        path: "register",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <Signup />
+          </Suspense>
+        )
+      },
+      {
+        path: "forgetPassword",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <ForgetPassword />
+          </Suspense>
+        )
+      },
+      {
+        path: "updatePassword",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <UpdatePassword />
+          </Suspense>
+        )
+      },
+      {
+        path: "*",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <Notfound />
+          </Suspense>
+        )
+      },
     ],
   },
 ]);
-
-const PageLoader = () => (
-  <div className="bg-white dark:bg-slate-900 flex justify-center items-center h-screen transition-colors duration-300">
-    <div className="relative w-16 h-16">
-      <div className="w-full h-full border-4 border-transparent border-t-main border-b-main rounded-full animate-spin"></div>
-      <div className="absolute top-0 left-0 w-full h-full border-4 border-transparent border-l-main border-r-main rounded-full animate-spin-reverse"></div>
-    </div>
-  </div>
-);
 
 export default function App() {
   return (
@@ -154,9 +218,7 @@ export default function App() {
         <AuthContextProvider>
           <CartContextProvider>
             <WishListContextProvider>
-              <Suspense fallback={<PageLoader />}>
-                <RouterProvider router={routes} />
-              </Suspense>
+              <RouterProvider router={routes} />
             </WishListContextProvider>
           </CartContextProvider>
         </AuthContextProvider>

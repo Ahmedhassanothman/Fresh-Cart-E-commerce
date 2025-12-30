@@ -2,8 +2,8 @@ import React, { useContext } from 'react';
 import { CartContext } from '../Context/CartContextProvider';
 import toast, { Toaster } from 'react-hot-toast';
 import { Link } from 'react-router-dom';
-import Footer from '../Footer/Footer';
-import { Helmet } from 'react-helmet';
+
+import { Helmet } from 'react-helmet-async';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Cart() {
@@ -74,7 +74,7 @@ export default function Cart() {
             </h1>
           </div>
 
-          {}
+          { }
           {!cartData || cartData.products.length === 0 ? (
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
@@ -98,7 +98,7 @@ export default function Cart() {
           ) : (
             <div className="flex flex-col lg:flex-row gap-8">
 
-              {}
+              { }
               <motion.div
                 variants={containerVariants}
                 initial="hidden"
@@ -117,6 +117,9 @@ export default function Cart() {
                 <AnimatePresence>
                   {cartData.products.map((item) => {
                     let { count, product, price } = item;
+                    // Fallback for price if not directly on item, and ensure numbers
+                    const currentPrice = price || product?.price || 0;
+                    const totalPrice = (currentPrice * count).toFixed(2); // Format to 2 decimals
                     let { title, imageCover, _id, category } = product;
 
                     return (
@@ -125,30 +128,68 @@ export default function Cart() {
                         variants={itemVariants}
                         layout
                         exit="exit"
-                        className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-md transition-shadow flex flex-col sm:flex-row gap-6 items-center"
+                        className="bg-white dark:bg-gray-800 rounded-2xl p-4 sm:p-4 shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-md transition-shadow flex flex-col sm:flex-row gap-6 items-center group relative overflow-hidden"
                       >
-                        {}
-                        <div className="w-full sm:w-32 h-32 shrink-0 bg-gray-100 dark:bg-gray-700 rounded-xl overflow-hidden">
+                        {/* Image Container */}
+                        <div className="w-full sm:w-32 sm:h-32 shrink-0 bg-gray-100 dark:bg-gray-700 rounded-xl overflow-hidden relative aspect-[4/5] sm:aspect-square">
                           <img
                             src={imageCover}
-                            className="w-full h-full object-cover mix-blend-multiply dark:mix-blend-normal"
+                            className="w-full h-full object-cover mix-blend-multiply dark:mix-blend-normal sm:mix-blend-normal"
                             alt={title}
                             loading="lazy"
                           />
+                          {/* Mobile Overlay Gradient */}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent sm:hidden opacity-60"></div>
+
+                          {/* Mobile Price Overlay */}
+                          <div className="absolute bottom-3 left-3 sm:hidden text-white font-bold text-xl drop-shadow-md z-10">
+                            {currentPrice} <span className="text-xs font-normal opacity-80">EGP</span>
+                          </div>
                         </div>
 
-                        {}
-                        <div className="flex-grow text-center sm:text-left">
-                          <h3 className="text-sm text-main font-semibold uppercase tracking-wider mb-1">{category?.name}</h3>
-                          <Link to={`/productDetails/${_id}`} className="hover:text-main transition-colors">
-                            <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 line-clamp-1">{title}</h2>
-                          </Link>
-                          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">{price} EGP / unit</p>
+                        {/* Content */}
+                        <div className="flex-grow w-full text-center sm:text-left flex flex-col gap-2 sm:gap-0 z-10">
+                          <div className="flex justify-between items-start sm:block">
+                            <div>
+                              <h3 className="text-sm text-main font-semibold uppercase tracking-wider mb-1">{category?.name}</h3>
+                              <Link to={`/productDetails/${_id}`} className="hover:text-main transition-colors block">
+                                <h2 className="text-2xl sm:text-xl font-bold text-gray-800 dark:text-gray-100 line-clamp-1 sm:line-clamp-2">{title}</h2>
+                              </Link>
+                              <p className="text-gray-500 dark:text-gray-400 text-sm hidden sm:block mt-1">{currentPrice} EGP / unit</p>
+                            </div>
+                            {/* Mobile Close Button (Top Right) */}
+                            <button
+                              onClick={() => deleteUserCart(_id)}
+                              className="sm:hidden text-gray-400 hover:text-red-500 p-2 bg-white/10 rounded-full backdrop-blur-sm transition-colors"
+                            >
+                              <i className="fa-solid fa-xmark text-lg"></i>
+                            </button>
+                          </div>
+
+                          {/* Mobile Controls Row */}
+                          <div className="flex sm:hidden items-center justify-between mt-4 bg-gray-50 dark:bg-gray-700/50 p-2 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <div className="flex items-center gap-4">
+                              <button
+                                className="w-8 h-8 rounded-full bg-white dark:bg-gray-600 shadow-sm flex items-center justify-center text-gray-600 dark:text-gray-200"
+                                onClick={() => updateUserCart(_id, count - 1)}
+                                disabled={count <= 1}
+                              >
+                                <i className="fa-solid fa-minus text-xs"></i>
+                              </button>
+                              <span className="font-bold text-lg">{count}</span>
+                              <button
+                                className="w-8 h-8 rounded-full bg-white dark:bg-gray-600 shadow-sm flex items-center justify-center text-gray-600 dark:text-gray-200"
+                                onClick={() => updateUserCart(_id, count + 1)}
+                              >
+                                <i className="fa-solid fa-plus text-xs"></i>
+                              </button>
+                            </div>
+                            <div className="text-lg font-bold text-main">{totalPrice} <span className="text-xs text-gray-400">EGP</span></div>
+                          </div>
                         </div>
 
-                        {}
-                        <div className="flex flex-col items-center sm:items-end gap-4 min-w-[140px]">
-
+                        {/* Desktop Controls */}
+                        <div className="hidden sm:flex flex-col items-center sm:items-end gap-4 min-w-[140px]">
                           <div className="flex items-center gap-3 bg-gray-50 dark:bg-gray-700/50 rounded-full px-2 py-1 border border-gray-200 dark:border-gray-600">
                             <button
                               className="w-8 h-8 rounded-full flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-600 hover:shadow-sm transition-all disabled:opacity-50"
@@ -167,7 +208,7 @@ export default function Cart() {
                           </div>
 
                           <div className="text-right">
-                            <p className="text-lg font-bold text-main">{price * count} EGP</p>
+                            <p className="text-lg font-bold text-main">{totalPrice} EGP</p>
                           </div>
 
                           <button
@@ -183,7 +224,7 @@ export default function Cart() {
                 </AnimatePresence>
               </motion.div>
 
-              {}
+              { }
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -230,7 +271,6 @@ export default function Cart() {
         </div>
       </div>
 
-      <Footer />
     </>
   );
 }

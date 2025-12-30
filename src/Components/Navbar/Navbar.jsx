@@ -25,7 +25,7 @@ export default function Navbar() {
   if (token) {
     try {
       const decoded = jwtDecode(token);
-      userName = decoded.name || 'User';
+      userName = localStorage.getItem('userName') || decoded.name || 'User';
     } catch (error) {
       console.error('Invalid token:', error);
     }
@@ -38,7 +38,7 @@ export default function Navbar() {
         {/* Logo and Nav Links */}
         <div className="flex items-center gap-8">
           <Link to="/" className="flex items-center space-x-3 shrink-0">
-            <img src={logoImg} className="h-8 dark:brightness-125" alt="FreshCart Logo" />
+            <img src={logoImg} className="h-8 dark:brightness-0 dark:invert transition-all" alt="FreshCart Logo" />
           </Link>
 
           {/* Desktop Menu */}
@@ -70,11 +70,23 @@ export default function Navbar() {
             )}
           </button>
 
+          {/* Mobile Cart Icon */}
+          {token && (
+            <Link to="/cart" className="md:hidden relative p-2 text-green-600 dark:text-green-500 hover:text-green-700 transition-colors">
+              <i className="fa-solid fa-shopping-cart text-xl"></i>
+              {numsCartItems > 0 && (
+                <span className="absolute top-0 right-0 bg-red-600 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-md animate-bounce">
+                  {numsCartItems}
+                </span>
+              )}
+            </Link>
+          )}
+
           {/* Desktop Auth/Cart */}
           <div className="hidden md:flex items-center gap-4">
             {token ? (
               <div className="flex items-center gap-4">
-                <Link to="/cart" className="relative p-2 text-gray-600 dark:text-gray-300 hover:text-main transition-colors group">
+                <Link to="/cart" className="relative p-2 text-green-600 dark:text-green-500 hover:text-green-700 transition-colors group">
                   <i className="fa-solid fa-shopping-cart text-xl group-hover:scale-110 transition-transform"></i>
                   {numsCartItems > 0 && (
                     <span className="absolute top-0 right-0 bg-red-600 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-md animate-bounce">
@@ -83,15 +95,18 @@ export default function Navbar() {
                   )}
                 </Link>
                 <div className="h-6 w-px bg-gray-200 dark:bg-gray-700 mx-1"></div>
-                <div className="flex flex-col">
-                  <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider leading-none">Welcome</span>
-                  <span className="text-sm font-bold text-gray-700 dark:text-white max-w-[100px] truncate">{userName}</span>
-                </div>
+                <Link to="/profile" className="flex items-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-800 py-2 px-3 rounded-xl transition-all cursor-pointer group border border-transparent hover:border-gray-200 dark:hover:border-gray-700" title="My Profile">
+                  <div className="w-8 h-8 rounded-full bg-main/10 text-main flex items-center justify-center group-hover:bg-main group-hover:text-white transition-colors">
+                    <i className="fa-regular fa-user text-sm"></i>
+                  </div>
+                  <span className="text-sm font-bold text-gray-700 dark:text-white max-w-[100px] truncate group-hover:text-main transition-colors">{userName}</span>
+                </Link>
                 <button
                   onClick={logOut}
-                  className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-xl text-sm font-semibold hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/30 dark:hover:text-red-400 transition-all border border-transparent hover:border-red-200 dark:hover:border-red-800"
+                  className="bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 w-10 h-10 flex items-center justify-center rounded-xl hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/30 dark:hover:text-red-400 transition-all border border-transparent hover:border-red-200 dark:hover:border-red-800"
+                  title="Logout"
                 >
-                  Logout
+                  <i className="fa-solid fa-right-from-bracket"></i>
                 </button>
               </div>
             ) : (
@@ -122,6 +137,7 @@ export default function Navbar() {
                 <li><NavLink to="/product" onClick={toggleMobileMenu} className="block py-3 px-4 rounded-xl hover:bg-main/5 hover:text-main">Products</NavLink></li>
                 <li><NavLink to="/wishlist" onClick={toggleMobileMenu} className="block py-3 px-4 rounded-xl hover:bg-main/5 hover:text-main">Wishlist</NavLink></li>
                 <li><NavLink to="/allorders" onClick={toggleMobileMenu} className="block py-3 px-4 rounded-xl hover:bg-main/5 hover:text-main">All Orders</NavLink></li>
+                <li><NavLink to="/profile" onClick={toggleMobileMenu} className="block py-3 px-4 rounded-xl hover:bg-main/5 hover:text-main flex items-center gap-2"><i className="fa-regular fa-id-card"></i> My Profile</NavLink></li>
                 <li className="pt-2 border-t mt-2 dark:border-gray-800">
                   <button onClick={logOut} className="w-full text-left py-3 px-4 text-red-500 font-semibold hover:bg-red-50 dark:hover:bg-red-900/10 rounded-xl">Logout</button>
                 </li>

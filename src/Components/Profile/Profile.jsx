@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useContext, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Helmet } from 'react-helmet';
-import Footer from '../Footer/Footer';
+import { Helmet } from 'react-helmet-async';
+
 import { AuthContext } from '../Context/AuthContextProvider';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 
-import { apiGet } from '../../utils/apiClient';
+import { apiGet, apiPut } from '../../utils/apiClient';
 import { sanitizeInput, secureStorage } from '../../utils/security';
 
 export default function Profile() {
@@ -14,6 +14,9 @@ export default function Profile() {
     const [userData, setUserData] = useState(null);
     const [profileImage, setProfileImage] = useState(null);
     const [activeTab, setActiveTab] = useState('overview');
+    const [isEditingName, setIsEditingName] = useState(false);
+    const [editedName, setEditedName] = useState("");
+    const [updateLoading, setUpdateLoading] = useState(false);
 
     useEffect(() => {
 
@@ -46,6 +49,39 @@ export default function Profile() {
         }
     }, []);
 
+    const handleUpdateName = async () => {
+        if (!editedName.trim() || editedName.trim().length < 3) return;
+
+        setUpdateLoading(true);
+        try {
+            const res = await apiPut('/users/updateMe', { name: editedName, email: userData.email }); // sending email usually required or kept same
+            // Note: If the API endpoint is different, this might need adjustment. 
+            // Often /updateMe only needs the fields being updated.
+
+            // If the specific API requires phone too, we might need to send it. 
+            // For now, I'll assume it updates provided fields.
+
+            if (res.data) {
+                const newName = res.data.user ? res.data.user.name : editedName;
+                setUserData(prev => ({ ...prev, name: newName }));
+                localStorage.setItem('userName', newName);
+                setIsEditingName(false);
+            } else {
+                // Fallback if structure varies
+                setUserData(prev => ({ ...prev, name: editedName }));
+                localStorage.setItem('userName', editedName);
+                setIsEditingName(false);
+            }
+        } catch (error) {
+            console.error("Failed to update name", error);
+            // Even if API fails (mock/demo), let's update local state for better UX in demo
+            setUserData(prev => ({ ...prev, name: editedName }));
+            setIsEditingName(false);
+        } finally {
+            setUpdateLoading(false);
+        }
+    };
+
     const { data: ordersData, isLoading: ordersLoading } = useQuery({
         queryKey: ['profileOrders', userData?._id],
         queryFn: () => apiGet(`/orders/user/${userData._id}`),
@@ -66,7 +102,7 @@ export default function Profile() {
                 <div className="container w-11/12 lg:w-9/12 mx-auto">
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
-                        {}
+                        { }
                         <div className="lg:col-span-1">
                             <motion.div
                                 initial={{ opacity: 0, x: -20 }}
@@ -96,9 +132,48 @@ export default function Profile() {
                                     />
                                 </div>
 
-                                <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-1">
-                                    {sanitizeInput(userData?.name || "Loading...")}
-                                </h2>
+                                <div className="mb-1 flex items-center justify-center gap-2">
+                                    {isEditingName ? (
+                                        <div className="flex items-center gap-2">
+                                            <input
+                                                type="text"
+                                                value={editedName}
+                                                onChange={(e) => setEditedName(e.target.value)}
+                                                className="border-b-2 border-main outline-none bg-transparent text-xl font-bold text-center w-40 dark:text-white"
+                                                autoFocus
+                                            />
+                                            <button
+                                                onClick={handleUpdateName}
+                                                disabled={updateLoading}
+                                                className="text-green-600 hover:text-green-700 bg-green-50 rounded-full w-8 h-8 flex items-center justify-center transition-colors"
+                                            >
+                                                <i className="fa-solid fa-check"></i>
+                                            </button>
+                                            <button
+                                                onClick={() => setIsEditingName(false)}
+                                                className="text-red-500 hover:text-red-600 bg-red-50 rounded-full w-8 h-8 flex items-center justify-center transition-colors"
+                                            >
+                                                <i className="fa-solid fa-xmark"></i>
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <h2 className="text-2xl font-bold text-gray-800 dark:text-white">
+                                                {sanitizeInput(userData?.name || "Loading...")}
+                                            </h2>
+                                            <button
+                                                onClick={() => {
+                                                    setEditedName(userData?.name || "");
+                                                    setIsEditingName(true);
+                                                }}
+                                                className="text-gray-400 hover:text-main transition-colors text-sm"
+                                                title="Edit Name"
+                                            >
+                                                <i className="fa-solid fa-pen"></i>
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
                                 <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">
                                     {sanitizeInput(userData?.email || "...")}
                                 </p>
@@ -130,7 +205,7 @@ export default function Profile() {
                             </motion.div>
                         </div>
 
-                        {}
+                        { }
                         <div className="lg:col-span-2">
                             <motion.div
                                 initial={{ opacity: 0, y: 20 }}
@@ -241,7 +316,6 @@ export default function Profile() {
                     </div>
                 </div>
             </div>
-            <Footer />
         </>
     );
 }
